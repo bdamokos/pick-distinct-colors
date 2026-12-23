@@ -277,7 +277,10 @@ export function updateComplexityEstimate() {
         for (let i = 0; i < selectCount; i++) {
             combinations *= (totalColors - i) / (i + 1);
         }
-        complexityDiv.textContent = `Exact Minimum will find the best of ${Math.round(combinations).toLocaleString()} combinations.`;
+        combinations = Math.round(combinations);
+        complexityDiv.textContent = combinations === 1 ?
+            'Exact Minimum has only one possible combination: all the colors.' :
+            `Exact Minimum will find the best of ${combinations.toLocaleString()} combinations.`;
     } catch (error) {
         complexityDiv.textContent = `Exact Minimum cannot run with these numbers: ${error.message}.`;
     }

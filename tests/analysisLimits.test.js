@@ -206,9 +206,9 @@ test('an analysis failure before display commit preserves the previous palette',
 });
 
 test.each([
-    [24, 6, null, /best of 134,596 combinations\.$/],
+    [24, 6, null, `best of ${(134596).toLocaleString()} combinations.`],
     [2, 2, { mode: 'append', colors: palette }, /best of 10 combinations\.$/],
-    [limit, 3, { mode: 'replace', colors: palette }, /best of 1 combinations\.$/],
+    [limit, 3, { mode: 'replace', colors: palette }, /only one possible combination/],
     [30, 10, null, /cannot run .* limited to 1000000 combinations\.$/],
     [258, 256, null, /cannot run .* estimated work must be less than or equal to 20000000\.$/],
     [300, 299, null, /cannot run .* less than or equal to 256\.$/],
