@@ -11,10 +11,9 @@ import { exactMaximum } from './algorithms/exactMaximum.js';
 import { exactMinimum } from './algorithms/exactMinimum.js';
 import { randomSelection } from './algorithms/random.js';
 import { rgb2lab, deltaE, sortColors, calculateMetrics, analyzeColorDistribution, rgbToHex, calculateDistanceMatrix, randomColor, findClosestPair } from './utils/colorUtils.js';
-import { formatExecutionTime, formatTimeEstimate } from './utils/timeUtils.js';
+import { formatExecutionTime } from './utils/timeUtils.js';
 import { createSpectrumPlot } from './utils/plotUtils.js';
 import { getAlgorithmExplanation } from './utils/algorithmUtils.js';
-import { calibratePerformance } from './utils/performanceUtils.js';
 import { showSpinner, hideSpinner, toggleSettings, toggleImportPanel, initializePage, updateGenerateButtonText, updateComplexityEstimate, generateInitialColors } from './utils/uiUtils.js';
 import { showExportModal, updateExportText, copyToClipboard, importColors, parseColorInput } from './utils/importExportUtils.js';
 import { startCalculation, updateRankings } from './utils/calculationUtils.js';
@@ -44,12 +43,10 @@ window.analyzeColorDistribution = analyzeColorDistribution;
 window.rgbToHex = rgbToHex;
 window.calculateDistanceMatrix = calculateDistanceMatrix;
 window.formatExecutionTime = formatExecutionTime;
-window.formatTimeEstimate = formatTimeEstimate;
 window.randomColor = randomColor;
 window.findClosestPair = findClosestPair;
 window.createSpectrumPlot = createSpectrumPlot;
 window.getAlgorithmExplanation = getAlgorithmExplanation;
-window.calibratePerformance = calibratePerformance;
 
 // Expose UI functions
 window.showSpinner = showSpinner;

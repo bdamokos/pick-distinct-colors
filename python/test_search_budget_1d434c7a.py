@@ -86,8 +86,11 @@ class SearchBudgetTests(unittest.TestCase):
                              [(255, 255, 0), (0, 0, 255)])
 
     def test_deadline_interrupts_initial_and_neighbor_pair_scoring(self):
-        cases = [('exact_minimum', 1), ('tabu_search', 1), ('tabu_search', 4)]
-        for algorithm, stop_after in cases:
+        # Exact search checks between rounds: its greedy start scores 2 rounds of 4 pairs,
+        # and the first color of the search is then scored against the 3 that follow it.
+        cases = [('exact_minimum', 1, 4), ('exact_minimum', 9, 11),
+                 ('tabu_search', 1, 1), ('tabu_search', 4, 4)]
+        for algorithm, stop_after, scored in cases:
             now = [0.0]
             calls = [0]
             original_distance = pdc.delta_e
@@ -103,27 +106,25 @@ class SearchBudgetTests(unittest.TestCase):
                     patch.object(pdc, 'delta_e', side_effect=advance_clock) as scoring:
                 with self.assertRaisesRegex(ValueError, 'execution budget'):
                     getattr(pdc, algorithm)(POOL, 3, {'maxIterations': 1})
-                self.assertEqual(scoring.call_count, stop_after)
+                self.assertEqual(scoring.call_count, scored)
 
     def test_candidate_checkpoints_cover_single_color_without_pairs(self):
-        for algorithm in ALGORITHMS:
-            now = [0.0]
-            calls = [0]
+        # Exact search has nothing to compare for a single color.
+        now = [0.0]
+        calls = [0]
+
+        def advance_clock(*args):
+            calls[0] += 1
             # Tabu scores the initial selection before enumerating neighbors.
-            stop_after = 2 if algorithm == 'tabu_search' else 1
+            if calls[0] == 2:
+                now[0] = pdc.MAX_SEARCH_EXECUTION_SECONDS
+            return float('inf')
 
-            def advance_clock(*args):
-                calls[0] += 1
-                if calls[0] == stop_after:
-                    now[0] = pdc.MAX_SEARCH_EXECUTION_SECONDS
-                return float('inf')
-
-            with self.subTest(algorithm=algorithm), \
-                    patch.object(pdc.time, 'monotonic', side_effect=lambda: now[0]), \
-                    patch.object(pdc, '_minimum_selection_distance', side_effect=advance_clock) as scoring:
-                with self.assertRaisesRegex(ValueError, 'execution budget'):
-                    getattr(pdc, algorithm)(POOL, 1, {'maxIterations': 1})
-                self.assertEqual(scoring.call_count, stop_after)
+        with patch.object(pdc.time, 'monotonic', side_effect=lambda: now[0]), \
+                patch.object(pdc, '_minimum_selection_distance', side_effect=advance_clock) as scoring:
+            with self.assertRaisesRegex(ValueError, 'execution budget'):
+                pdc.tabu_search(POOL, 1, {'maxIterations': 1})
+            self.assertEqual(scoring.call_count, 2)
 
     def test_final_checkpoint_rejects_expired_results(self):
         for algorithm in ALGORITHMS:

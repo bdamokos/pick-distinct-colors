@@ -49,10 +49,10 @@ export function getAlgorithmExplanation(algorithmName) {
             'local optima through strategic acceptance of non-improving moves.',
         
         'Exact Minimum': 
-            'This algorithm performs an exhaustive search through all possible combinations of colors to find the globally ' +
-            'optimal solution. It guarantees finding the best possible selection but becomes computationally intensive for ' +
-            'large sets. It has a time complexity of O(n choose k), where n is the total number of colors and k is the ' +
-            'number of colors to select.'
+            'This algorithm finds the selection with the largest possible minimum distance. It starts from the minimum ' +
+            'distance that a greedy selection reaches, then builds selections one color at a time and abandons each one as ' +
+            'soon as two of its colors are too close to beat the best found so far. This is usually fast, but the worst ' +
+            'case still grows with the number of combinations, so the number of combinations is limited.'
     };
     
     return explanations[algorithmName] || 'No explanation available for this algorithm.';

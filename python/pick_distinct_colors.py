@@ -8,10 +8,9 @@ that maximizes the minimum distance between them in the CIELAB color space.
 import math
 import random
 import time
-from itertools import combinations
 from typing import List, Tuple, Dict, Any, Optional
 
-__version__ = '0.2.2'
+__version__ = '0.3.0'
 
 MAX_GENERATED_POOL_SIZE = 1024
 MAX_COLOR_POOL_SIZE = 4096
@@ -378,6 +377,28 @@ def parse_color_list(color_text: str) -> List[Tuple[int, int, int]]:
     return colors
 
 
+def _select_farthest(lab_colors, select_count, first_index, check_budget=lambda: None) -> Tuple[List[int], float]:
+    """
+    Start from one color and repeatedly add the color farthest from its nearest selected one.
+    The first color wins a tie. Returns the selected indices and their minimum distance.
+    """
+    selected = [first_index]
+    # Distance from each color to its nearest selected color; -1 once it is selected itself.
+    nearest = [float('inf')] * len(lab_colors)
+    min_distance = float('inf')
+    while len(selected) < select_count:
+        check_budget()
+        last = selected[-1]
+        last_lab = lab_colors[last]
+        nearest[last] = -1.0
+        distances = [delta_e(last_lab, lab) for lab in lab_colors]
+        nearest = [new if new < old else old for new, old in zip(distances, nearest)]
+        farthest = max(nearest)
+        min_distance = min(min_distance, farthest)
+        selected.append(nearest.index(farthest))
+    return selected, min_distance
+
+
 def greedy_selection(colors: List[Tuple[int, int, int]], select_count: int, settings: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
     Greedy algorithm that selects colors with maximum minimum distance to already selected colors.
@@ -388,30 +409,10 @@ def greedy_selection(colors: List[Tuple[int, int, int]], select_count: int, sett
     prng = random.Random(settings["seed"]) if "seed" in settings else random
     start_time = time.time()
     lab_colors = [rgb_to_lab(rgb) for rgb in colors]
-    selected = []
-    available = list(range(len(colors)))
-    
-    def calculate_min_distance(index: int) -> float:
-        if not selected:
-            return float('inf')
-        return min(delta_e(lab_colors[index], lab_colors[sel_idx]) for sel_idx in selected)
     
     # Select first color randomly
-    first_idx = prng.randint(0, len(available) - 1)
-    selected.append(available.pop(first_idx))
-    
-    # Select remaining colors
-    while len(selected) < select_count:
-        best_idx = 0
-        best_min_distance = -float('inf')
-        
-        for i, idx in enumerate(available):
-            min_distance = calculate_min_distance(idx)
-            if min_distance > best_min_distance:
-                best_min_distance = min_distance
-                best_idx = i
-        
-        selected.append(available.pop(best_idx))
+    first_index = prng.randint(0, len(colors) - 1)
+    selected, _ = _select_farthest(lab_colors, select_count, first_index)
     
     selected_colors = [colors[i] for i in selected]
     return {
@@ -978,11 +979,61 @@ def tabu_search(colors: List[Tuple[int, int, int]], select_count: int,
     }
 
 
+def _find_best_selection(lab_colors, select_count, check_budget) -> List[int]:
+    """
+    Find the selection with the largest minimum distance. Of equally good selections, return
+    the first in index order.
+
+    Selections are built one color at a time, in index order. A color is skipped as soon as it
+    would bring the minimum distance down to the best one found so far, because no selection
+    containing it could be better.
+    """
+    if select_count == 1:
+        return [0]
+
+    # The best selection is at least as good as a greedy one. Starting just below the greedy
+    # minimum skips most selections, but still accepts the first one that only equals it.
+    _, greedy_minimum = _select_farthest(lab_colors, select_count, 0, check_budget)
+    best = greedy_minimum * (1 - 1e-12) if greedy_minimum > 0 else -1.0
+    best_selection = []
+
+    # candidates: the colors that can still follow, with their distance to the nearest selected one.
+    def extend(selection, candidates, selection_minimum):
+        nonlocal best, best_selection
+        missing = select_count - len(selection)
+        for i in range(len(candidates) - missing + 1):
+            check_budget()
+            index, distance = candidates[i]
+            minimum = min(selection_minimum, distance)
+            if minimum <= best:
+                continue
+            lab = lab_colors[index]
+            followers = []
+            for other, nearest in candidates[i + 1:]:
+                distance = delta_e(lab, lab_colors[other])
+                if nearest < distance:
+                    distance = nearest
+                if distance <= best:
+                    continue
+                if missing == 2:
+                    best = min(minimum, distance)
+                    best_selection = [*selection, index, other]
+                    if minimum <= best:
+                        break
+                else:
+                    followers.append((other, distance))
+            if missing > 2:
+                extend([*selection, index], followers, minimum)
+
+    extend([], [(i, float('inf')) for i in range(len(lab_colors))], float('inf'))
+    return best_selection
+
+
 def exact_minimum(colors: List[Tuple[int, int, int]], select_count: int,
                  _settings: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """
-    Exact algorithm that tries all possible combinations to find the optimal solution.
-    WARNING: This has exponential time complexity and should only be used for small datasets.
+    Exact algorithm that finds the selection with the largest minimum distance.
+    It skips combinations that cannot be the best, but its worst case is still exponential.
     """
     colors, select_count = _validate_exact_selection_args(colors, select_count)
     start_time = time.time()
@@ -990,18 +1041,7 @@ def exact_minimum(colors: List[Tuple[int, int, int]], select_count: int,
     lab_colors = [rgb_to_lab(rgb) for rgb in colors]
     check_budget()
     
-    best_selection = None
-    best_min_distance = -float('inf')
-    
-    # Try all combinations
-    indices = list(range(len(colors)))
-    for selection in combinations(indices, select_count):
-        check_budget()
-        min_distance = _minimum_selection_distance(lab_colors, selection, check_budget)
-        if min_distance > best_min_distance:
-            best_min_distance = min_distance
-            best_selection = list(selection)
-    
+    best_selection = _find_best_selection(lab_colors, select_count, check_budget)
     selected_colors = [colors[i] for i in best_selection]
     selected_colors = sort_colors(selected_colors)
     check_budget()
