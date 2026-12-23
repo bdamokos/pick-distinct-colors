@@ -1,4 +1,4 @@
-import { validateAnalysisSize, validateExactWork } from './securityLimits.js';
+import { SECURITY_LIMITS, normalizePositiveInteger, validateAnalysisSize, validateExactWork } from './securityLimits.js';
 
 export function showSpinner(message = 'Processing...', showCancel = false, onCancel = null) {
     hideSpinner();
@@ -274,6 +274,8 @@ export function updateComplexityEstimate() {
     }
     
     try {
+        validateAnalysisSize(totalColors);
+        normalizePositiveInteger(selectCount, 'the number of colors to select', SECURITY_LIMITS.MAX_SELECT_COUNT);
         validateExactWork(totalColors, selectCount);
         complexityDiv.textContent = `Exact Minimum will find the best of ${Math.round(combinations).toLocaleString()} combinations.`;
     } catch (error) {

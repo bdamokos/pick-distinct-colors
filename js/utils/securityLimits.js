@@ -49,7 +49,7 @@ export function validateColorPool(colors, maxColors = SECURITY_LIMITS.MAX_COLOR_
     }
     for (const color of colors) {
         if (!Array.isArray(color) || color.length !== 3 ||
-            !color.every(component => Number.isInteger(component) && component >= 0 && component <= 255)) {
+            ![...color].every(component => Number.isInteger(component) && component >= 0 && component <= 255)) {
             throw new TypeError('each color must be an RGB triple with integer components between 0 and 255');
         }
     }

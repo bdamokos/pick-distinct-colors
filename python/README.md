@@ -231,7 +231,7 @@ All selection functions return a dictionary with:
 
 ## Performance Considerations
 
-- **Fast algorithms** (greedy, max_sum_global, kmeans_plus_plus): a few milliseconds for hundreds of colors
+- **Fast algorithms** (greedy, kmeans_plus_plus, max_sum_global): from a few milliseconds to about 0.1 seconds for hundreds of colors
 - **Optimization algorithms**: Seconds to minutes depending on settings and dataset size
 - **Exact algorithm**: usually a few milliseconds within its limits, for example 6 of 32 colors. Selecting 2 of 1,000 or more colors takes the longest, up to about a second
 
