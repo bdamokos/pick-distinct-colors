@@ -265,21 +265,21 @@ export function updateComplexityEstimate() {
     
     const complexityDiv = document.getElementById('complexityEstimate');
     complexityDiv.textContent = '';
-    if (!(selectCount >= 1 && selectCount <= totalColors)) return;
-    
-    // Calculate number of combinations (n choose r)
-    let combinations = 1;
-    for (let i = 0; i < selectCount; i++) {
-        combinations *= (totalColors - i) / (i + 1);
-    }
+    if (!(selectCount >= 2 && selectCount <= totalColors)) return;
     
     try {
         validateAnalysisSize(totalColors);
         normalizePositiveInteger(selectCount, 'the number of colors to select', SECURITY_LIMITS.MAX_SELECT_COUNT);
         validateExactWork(totalColors, selectCount);
+        
+        // Calculate number of combinations (n choose r)
+        let combinations = 1;
+        for (let i = 0; i < selectCount; i++) {
+            combinations *= (totalColors - i) / (i + 1);
+        }
         complexityDiv.textContent = `Exact Minimum will find the best of ${Math.round(combinations).toLocaleString()} combinations.`;
     } catch (error) {
-        complexityDiv.textContent = `Exact Minimum cannot run with these numbers: ${error.message}. Generate or select fewer colors to use it.`;
+        complexityDiv.textContent = `Exact Minimum cannot run with these numbers: ${error.message}.`;
     }
 }
 
