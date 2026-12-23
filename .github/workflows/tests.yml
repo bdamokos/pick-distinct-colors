@@ -24,3 +24,9 @@ jobs:
       - run: npm test -- --runInBand
       - run: npm run lint
       - run: npm run build
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - run: python3 -m unittest discover -s python

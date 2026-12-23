@@ -1,6 +1,4 @@
-import { calibratePerformance } from './performanceUtils.js';
-import { formatTimeEstimate } from './timeUtils.js';
-import { validateAnalysisSize } from './securityLimits.js';
+import { SECURITY_LIMITS, normalizePositiveInteger, validateAnalysisSize, validateExactWork } from './securityLimits.js';
 
 export function showSpinner(message = 'Processing...', showCancel = false, onCancel = null) {
     hideSpinner();
@@ -42,7 +40,7 @@ export function toggleImportPanel(button) {
     toggleSettings(button);
 }
 
-export async function initializePage() {
+export function initializePage() {
     const controlHtml = `
         <div class="control-panel">
             <div class="input-group">
@@ -215,20 +213,12 @@ export async function initializePage() {
     // First, add the control panel HTML
     document.getElementById('control-container').innerHTML = controlHtml;
     
-    // Then, calibrate performance
-    showSpinner('Calibrating performance...');
-    const combinationsPerSecond = await calibratePerformance();
-    hideSpinner();
-    
-    // Store the calibrated speed as a global variable
-    window.calibratedSpeed = combinationsPerSecond;
-    
     // Now add event listeners after the elements exist
     document.getElementById('totalColors').addEventListener('input', updateComplexityEstimate);
     document.getElementById('selectColors').addEventListener('input', updateComplexityEstimate);
     document.getElementById('totalColors').addEventListener('input', updateGenerateButtonText);
     
-    // Initial estimate
+    // Initial message
     updateComplexityEstimate();
 }
 
@@ -273,25 +263,27 @@ export function updateComplexityEstimate() {
         totalColors = readRandomColorCount();
     }
     
-    // Calculate number of combinations (n choose r)
-    let combinations = 1;
-    for (let i = 0; i < selectCount; i++) {
-        combinations *= (totalColors - i) / (i + 1);
-    }
-    
-    // Use calibrated speed if available, otherwise use default estimate
-    const combinationsPerSecond = window.calibratedSpeed || 100000;
-    const estimatedSeconds = combinations / combinationsPerSecond;
-    
-    const timeString = formatTimeEstimate(estimatedSeconds);
-    
     const complexityDiv = document.getElementById('complexityEstimate');
-    complexityDiv.innerHTML = `
-        <p>Exact Minimum calculation will check ${combinations.toLocaleString()} combinations</p>
-        <p>Estimated time: ${timeString}</p>
-        ${estimatedSeconds > 120 ? '<p style="color: orange;">Warning: This might take a while!</p>' : ''}
-        <p style="font-size: 0.8em;">Based on measured performance: ~${Math.round(combinationsPerSecond).toLocaleString()} combinations/second</p>
-    `;
+    complexityDiv.textContent = '';
+    if (!(selectCount >= 2 && selectCount <= totalColors)) return;
+    
+    try {
+        validateAnalysisSize(totalColors);
+        normalizePositiveInteger(selectCount, 'the number of colors to select', SECURITY_LIMITS.MAX_SELECT_COUNT);
+        validateExactWork(totalColors, selectCount);
+        
+        // Calculate number of combinations (n choose r)
+        let combinations = 1;
+        for (let i = 0; i < selectCount; i++) {
+            combinations *= (totalColors - i) / (i + 1);
+        }
+        combinations = Math.round(combinations);
+        complexityDiv.textContent = combinations === 1 ?
+            'Exact Minimum has only one possible combination: all the colors.' :
+            `Exact Minimum will find the best of ${combinations.toLocaleString()} combinations.`;
+    } catch (error) {
+        complexityDiv.textContent = `Exact Minimum cannot run with these numbers: ${error.message}.`;
+    }
 }
 
 export function generateInitialColors() {

@@ -94,7 +94,7 @@ print(f"Min distance: {metrics['min']:.1f}, Avg: {metrics['avg']:.1f}")
 - **`tabu_search`** - Local search with memory
 
 ### Exact Algorithm (exponential time complexity)
-- **`exact_minimum`** - Brute force optimal solution (only for small datasets)
+- **`exact_minimum`** - Optimal solution, for at most 1,000,000 combinations
 
 ## Algorithm-Specific Settings
 
@@ -231,9 +231,9 @@ All selection functions return a dictionary with:
 
 ## Performance Considerations
 
-- **Fast algorithms** (greedy, max_sum_global, kmeans_plus_plus): < 1ms for hundreds of colors
+- **Fast algorithms** (greedy, kmeans_plus_plus, max_sum_global): from a few milliseconds to about 0.1 seconds for hundreds of colors
 - **Optimization algorithms**: Seconds to minutes depending on settings and dataset size
-- **Exact algorithm**: Only use with < 20 colors due to exponential complexity
+- **Exact algorithm**: usually a few milliseconds within its limits, for example 6 of 32 colors. Selecting 2 of 1,000 or more colors takes the longest, up to about a second
 
 For large datasets (1000+ colors), start with fast algorithms. Use optimization algorithms when you need the highest quality results and can afford longer computation times.
 
@@ -246,8 +246,11 @@ construction, pair scoring and move bookkeeping. Exact search accounts for the
 number of combinations multiplied by selection construction and pair scoring;
 the existing 1,000,000-combination limit also applies.
 
+Exact search skips combinations that cannot be the best, so it normally does far less
+work than this estimate.
+
 Both searches enforce an internal two-second monotonic execution budget, checked
-between candidates and inside pair scoring. Exceeding it raises `ValueError`
+between candidates and, in tabu search, inside pair scoring. Exceeding it raises `ValueError`
 instead of returning a partial result. These are cooperative checks, so a running
 primitive operation must finish before the next check. Smaller pools, selection
 counts or tabu iteration settings reduce work. Python's `maxIterations` option

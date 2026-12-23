@@ -2,7 +2,7 @@ import * as api from '../src/index.js';
 import * as colors from '../js/utils/colorUtils.js';
 import { SECURITY_LIMITS, validateAnalysisSize } from '../js/utils/securityLimits.js';
 import { importColors } from '../js/utils/importExportUtils.js';
-import { generateInitialColors } from '../js/utils/uiUtils.js';
+import { generateInitialColors, updateComplexityEstimate } from '../js/utils/uiUtils.js';
 
 const limit = SECURITY_LIMITS.MAX_PAIRWISE_COLORS;
 const palette = [[255, 0, 0], [0, 255, 0], [0, 0, 255]];
@@ -203,4 +203,23 @@ test('an analysis failure before display commit preserves the previous palette',
     expect(elements.results.innerHTML).toBe('previous results');
     expect(elements['initial-colors'].innerHTML).toBe('previous initial-colors');
     expect(elements.colorSummary.textContent).toBe('analysis failed');
+});
+
+test.each([
+    [24, 6, null, `best of ${(134596).toLocaleString()} combinations.`],
+    [2, 2, { mode: 'append', colors: palette }, /best of 10 combinations\.$/],
+    [limit, 3, { mode: 'replace', colors: palette }, /only one possible combination/],
+    [30, 10, null, /cannot run .* limited to 1000000 combinations\.$/],
+    [258, 256, null, /cannot run .* estimated work must be less than or equal to 20000000\.$/],
+    [300, 299, null, /cannot run .* less than or equal to 256\.$/],
+    [limit + 1, 2, null, /cannot run .* at most 1024 colors/],
+    [30.5, 2, null, /cannot run .* valid color count/],
+    [30, 1, null, /^$/],
+    [5, 6, null, /^$/],
+    ['', 2, null, /^$/]
+])('the Exact Minimum message for %p colors, select %p, import %p', (randomCount, selectCount, imported, message) => {
+    const elements = browser({ randomCount, imported });
+    elements.selectColors.value = String(selectCount);
+    updateComplexityEstimate();
+    expect(elements.complexityEstimate.textContent).toMatch(message);
 });

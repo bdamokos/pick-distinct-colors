@@ -49,7 +49,7 @@ export function validateColorPool(colors, maxColors = SECURITY_LIMITS.MAX_COLOR_
     }
     for (const color of colors) {
         if (!Array.isArray(color) || color.length !== 3 ||
-            !color.every(component => Number.isInteger(component) && component >= 0 && component <= 255)) {
+            ![...color].every(component => Number.isInteger(component) && component >= 0 && component <= 255)) {
             throw new TypeError('each color must be an RGB triple with integer components between 0 and 255');
         }
     }
@@ -82,7 +82,11 @@ export function countCombinationsOverLimit(n, k, limit) {
 
 export function validateExactSelectionArgs(colors, selectCount) {
     validateSelectionArgs(colors, selectCount);
-    if (countCombinationsOverLimit(colors.length, selectCount, SECURITY_LIMITS.MAX_EXACT_COMBINATIONS)) {
+    validateExactWork(colors.length, selectCount);
+}
+
+export function validateExactWork(colorCount, selectCount) {
+    if (countCombinationsOverLimit(colorCount, selectCount, SECURITY_LIMITS.MAX_EXACT_COMBINATIONS)) {
         throw new RangeError(
             `exact algorithms are limited to ${SECURITY_LIMITS.MAX_EXACT_COMBINATIONS} combinations`
         );
@@ -90,7 +94,7 @@ export function validateExactSelectionArgs(colors, selectCount) {
     // Each combination is constructed and then scored across every selected pair.
     const workPerCombination = selectCount + selectCount * (selectCount - 1) / 2;
     const maxCombinations = Math.floor(SECURITY_LIMITS.MAX_WORK_UNITS / workPerCombination);
-    if (countCombinationsOverLimit(colors.length, selectCount, maxCombinations)) {
+    if (countCombinationsOverLimit(colorCount, selectCount, maxCombinations)) {
         throw new RangeError(`exact algorithms estimated work must be less than or equal to ${SECURITY_LIMITS.MAX_WORK_UNITS}`);
     }
 }

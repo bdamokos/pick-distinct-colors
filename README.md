@@ -7,7 +7,7 @@ Available in both **JavaScript** (npm package) and **Python** implementations.
 ## Demo
 ![Demo site](docs/images/demo_site.png)
 
-Check out the [live demo](https://bdamokos.github.io/color-distance/) to see the algorithms in action and compare their results to find the best one for your needs or to directly get the colors you need.
+Check out the [live demo](https://bdamokos.github.io/pick-distinct-colors/) to see the algorithms in action and compare their results to find the best one for your needs or to directly get the colors you need.
 
 ![Example color selection output](docs/images/example_output.png)
 
@@ -35,7 +35,7 @@ Check out the [live demo](https://bdamokos.github.io/color-distance/) to see the
 ## Project Structure
 
 ```
-color-distance/
+pick-distinct-colors/
 ├── js/
 │   ├── algorithms/           # Algorithm implementations
 │   │   ├── maxSumDistances.js
@@ -54,7 +54,6 @@ color-distance/
 │       ├── timeUtils.js     # Performance timing
 │       ├── plotUtils.js     # Visualization
 │       ├── algorithmUtils.js # Algorithm helpers
-│       ├── performanceUtils.js # Performance calibration
 │       ├── uiUtils.js       # UI functionality
 │       ├── calculationUtils.js # Calculation helpers
 │       └── importExportUtils.js # Import/export functions
@@ -126,7 +125,7 @@ const result2 = await pickDistinctColors({ count: 5, algorithm: 'geneticAlgorith
 
 Algorithm tuning options must be finite numbers; numeric strings and other values requiring coercion are rejected.
 
-Color-selection algorithms validate input sizes and enforce a two-second execution budget, including direct algorithm calls. The deadline is checked inside expensive loops; an over-budget call throws `RangeError` at the next checkpoint instead of returning a partial palette. Exact searches also limit the total work of constructing and scoring combinations, and ant colony accounts for its nested candidate and selected-color scans.
+Color-selection algorithms validate input sizes and enforce a two-second execution budget, including direct algorithm calls. The deadline is checked inside expensive loops; an over-budget call throws `RangeError` at the next checkpoint instead of returning a partial palette. Exact searches accept at most 1,000,000 combinations and also limit the estimated work of constructing and scoring them. `exactMinimum` skips combinations that cannot be the best, so it normally needs a small part of its time budget. Ant colony accounts for its nested candidate and selected-color scans.
 
 These algorithms run synchronously, except for the browser worker used by `maxSumDistancesGlobal`. A server processing untrusted requests should also isolate computations in workers or processes and apply request quotas. The execution budget bounds selection calls.
 
@@ -138,7 +137,7 @@ Browser rendering requires at least two colors in the combined palette. The rand
 
 ```javascript
 import { maxSumDistancesGlobal } from './js/algorithms/maxSumDistances.js';
-import { exactMinimumDistance } from './js/algorithms/exactMinimum.js';
+import { exactMinimum } from './js/algorithms/exactMinimum.js';
 import { greedySelection } from './js/algorithms/greedy.js';
 
 // Generate some random colors
@@ -150,7 +149,7 @@ const initialColors = Array.from({ length: 100 }, () => [
 
 // Using different algorithms
 const result1 = maxSumDistancesGlobal(initialColors, 5);
-const result2 = exactMinimumDistance(initialColors, 5);
+const result2 = exactMinimum(initialColors.slice(0, 40), 5);
 const result3 = greedySelection(initialColors, 5);
 ```
 
@@ -160,7 +159,7 @@ const result3 = greedySelection(initialColors, 5);
 |-----------|----------------|----------|------------|
 | Maximum Sum Global | O(n choose k) | Optimal sum of distances | Very slow for large sets |
 | Maximum Sum Sequential | O(n * k) | Balance of speed/quality | May miss global optimum |
-| Exact Minimum | O(n choose k) | Maximum minimum distance | Very slow for large sets |
+| Exact Minimum | O(n choose k) at worst, usually far less | Maximum minimum distance | At most 1,000,000 combinations |
 | Exact Maximum | O(n choose k) | Maximum distance | Very slow for large sets |
 | Greedy | O(n * k) | Quick results | Local optimum only |
 | K-Means++ | O(n * k * i) | Even distribution | Cluster-based, not distance-based |
@@ -185,8 +184,8 @@ Where:
 
 ```bash
 # Clone the repository
-git clone https://github.com/bdamokos/color-distance.git
-cd color-distance
+git clone https://github.com/bdamokos/pick-distinct-colors.git
+cd pick-distinct-colors
 
 # Install dependencies
 npm install

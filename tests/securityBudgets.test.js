@@ -108,6 +108,8 @@ test('oversized pools and invalid selection counts still fail before computation
     expect(() => exactMinimum(pool(2), 3)).toThrow(RangeError);
     expect(() => api.antColonyOptimization(pool(1025), 2)).toThrow(RangeError);
     expect(() => api.greedySelection(pool(4097), 2)).toThrow(RangeError);
+    // A hole in the array is not a color component.
+    expect(() => api.greedySelection([[1, , 3], [0, 0, 0]], 1)).toThrow(TypeError); // eslint-disable-line no-sparse-arrays
 });
 
 describe('browser-worker budget', () => {
